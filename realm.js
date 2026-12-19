@@ -2234,12 +2234,12 @@ function create(parent, opts = {}) {
     const ARM = I.ARMOR[o.armor], av = Av.avg(o.id), body = ARM ? ARM.col : [av[0] * 0.75, av[1] * 0.75, av[2] * 0.75], trim = ARM ? ARM.trim : [Math.min(1, av[0] * 0.9 + 0.05), Math.min(1, av[1] * 0.9 + 0.05), Math.min(1, av[2] * 0.9 + 0.05)]
     const ph = o.t * 8.5, mv = o.mv, sw = Math.sin(ph) * 0.85 * mv, inter = o.inter || 0, f = o.face, hipY = 0.78 - inter * 0.16 + Math.abs(Math.cos(ph)) * 0.05 * mv
     const add = (mesh, lx, ly, lz, sx, sy, sz, rx, rz, t, mat, em) => { const p = rotLocal(f, lx, ly, lz); extras.push({ mesh, model: M.trs(o.x + p[0], o.y + p[1], o.z + p[2], f, sx, sy, sz, rx || 0, rz || 0), mat: mat == null ? 8 : mat, tint: t || body, em: em || [0, 0, 0, 0], p: [1, 0, 0, 0] }) }
-    const limb = (px, py, pz, len, w, th, t, mat) => { add('box', px, py - len / 2 * Math.cos(th), pz - len / 2 * Math.sin(th), w, len, w, th, 0, t, mat); return [px, py - len * Math.cos(th), pz - len * Math.sin(th)] }
+    const limb = (px, py, pz, len, w, th, t, mat) => { add('sphere', px, py - len / 2 * Math.cos(th), pz - len / 2 * Math.sin(th), w, len, w, th, 0, t, mat); return [px, py - len * Math.cos(th), pz - len * Math.sin(th)] }
     const lt = o.swim ? Math.sin(ph * 1.3) * 0.5 : o.air ? -0.55 : sw, rt = o.swim ? -Math.sin(ph * 1.3) * 0.5 : o.air ? 0.45 : -sw
     const fl = limb(-0.16, hipY, 0, 0.78, 0.2, lt, body, 8), fr = limb(0.16, hipY, 0, 0.78, 0.2, rt, body, 8)
     add('box', fl[0], fl[1] + 0.03, fl[2] + 0.07, 0.22, 0.12, 0.34, lt, 0, [0.12, 0.1, 0.1], 7); add('box', fr[0], fr[1] + 0.03, fr[2] + 0.07, 0.22, 0.12, 0.34, rt, 0, [0.12, 0.1, 0.1], 7)
     const lean = 0.1 * mv + inter * 0.35
-    add('box', 0, hipY + 0.36, 0, 0.54, 0.64, 0.32, lean, 0, body, 8); add('box', 0, hipY + 0.44, 0.17, 0.42, 0.3, 0.07, lean, 0, trim, 7); add('box', 0, hipY + 0.04, 0, 0.58, 0.09, 0.36, 0, 0, trim, 7)
+    add('sphere', 0, hipY + 0.36, 0, 0.54, 0.64, 0.32, lean, 0, body, 8); add('box', 0, hipY + 0.44, 0.17, 0.42, 0.3, 0.07, lean, 0, trim, 7); add('box', 0, hipY + 0.04, 0, 0.58, 0.09, 0.36, 0, 0, trim, 7)
     if (ARM && ARM.glow) add('sphere', 0, hipY + 0.45, 0.22, 0.12, 0.12, 0.08, 0, 0, ARM.glow, 3, [0, 0, 0, 3])
     for (const s2 of [-1, 1]) { if (!ARM || ARM.pads >= 1) add('sphere', s2 * 0.38, hipY + 0.66, 0, 0.24, 0.2, 0.24, 0, 0, trim, 7); if (ARM && ARM.pads >= 2) add('cone', s2 * 0.44, hipY + 0.74, 0, 0.1, 0.22, 0.1, 0, s2 * 0.7, trim, 7) }
     const k = o.atk, rth = k > 0 ? (k < 0.35 ? -2.6 * sm(k / 0.35) : k < 0.65 ? -2.6 + 2.2 * sm((k - 0.35) / 0.3) : -0.4 * (1 - sm((k - 0.65) / 0.35))) : inter > 0 ? -1.1 + Math.sin(o.t * 9) * 0.12 : o.swim ? Math.sin(ph * 1.5) * 1.3 : o.air ? -2.4 : -sw * 0.9, lth = o.air ? -2.4 : o.swim ? -Math.sin(ph * 1.5) * 1.3 : sw * 0.9
@@ -2247,9 +2247,19 @@ function create(parent, opts = {}) {
     add('sphere', hl[0], hl[1], hl[2], 0.18, 0.18, 0.18, 0, 0, trim, 7); add('sphere', hr[0], hr[1], hr[2], 0.18, 0.18, 0.18, 0, 0, trim, 7)
     if (o.weapon && I.ART[o.weapon]) { const rx = rth + Math.PI - 1.3, cs = Math.cos(rx), sn = Math.sin(rx); for (const p of I.ART[o.weapon]) { const off = (p.m === 'cyl' || p.m === 'cone') ? p.y - p.l / 2 : p.y; add(p.m, hr[0] + p.x, hr[1] + off * cs, hr[2] + off * sn, p.w, p.l, p.d, rx, p.rz || 0, p.c, p.mat, p.e ? [0, 0, 0, p.e] : [0, 0, 0, 0]) } }
     const ch = I.CHARM[o.charm]; if (ch) add('sphere', -0.3, hipY + 0.02, 0.18, 0.12, 0.12, 0.12, 0, 0, ch.col, 3, [0, 0, 0, 2.4])
-    const hs = 0.5, hy = hipY + 0.7, hp = rotLocal(f, 0, hy, 0.02 + lean * 0.2), hh = Av.height(o.id) * hs; add('box', 0, hipY + 0.68, 0, 0.14, 0.1, 0.14, 0, 0, trim, 7)
-    if (ARM && ARM.helm) add('cone', 0, hy + hh + 0.04, 0, 0.3, 0.3, 0.3, 0, 0, trim, 7)
-    out.push({ kind: 'avatar', id: o.id, model: M.trs(o.x + hp[0], o.y + hp[1], o.z + hp[2], f, hs, hs, hs, lean * 0.6), anim: [o.t, 0.12 * mv, 0, 0.02], flash: o.hurt > 0 ? [1, 0.2, 0.1, Math.min(0.7, o.hurt)] : null, fallback: { mesh: 'cube', model: M.trs(o.x + hp[0], o.y + hp[1] + 0.35, o.z + hp[2], f, 0.6, 0.6, 0.6), mat: 0, tint: [0.9, 0.55, 0.2], tex: 'player' } })
+    // A human-proportioned head replaces the oversized blook head. The equipped
+    // blook still influences the clothing palette and remains in the inventory.
+    const skin = [0.70, 0.46, 0.32], hair = [0.105, 0.065, 0.045], hy = hipY + 0.72
+    add('cyl', 0, hy + 0.02, 0, 0.13, 0.18, 0.13, 0, 0, skin, 8)
+    add('sphere', 0, hy + 0.25, 0, 0.25, 0.31, 0.23, 0, 0, skin, 8)
+    add('sphere', 0, hy + 0.40, -0.015, 0.255, 0.16, 0.235, 0, 0, hair, 8)
+    for (const side of [-1, 1]) {
+      add('sphere', side * 0.235, hy + 0.24, 0, 0.055, 0.08, 0.055, 0, 0, skin, 8)
+      add('sphere', side * 0.09, hy + 0.27, 0.215, 0.035, 0.025, 0.015, 0, 0, [0.13, 0.09, 0.07], 8)
+    }
+    add('sphere', 0, hy + 0.20, 0.225, 0.04, 0.06, 0.045, 0, 0, skin, 8)
+    if (ARM && ARM.helm) add('cone', 0, hy + 0.50, 0, 0.3, 0.3, 0.3, 0, 0, trim, 7)
+
   }
   function dynamicObjects() {
     const out = [], extras = [], eq = inv.state().eq

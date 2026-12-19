@@ -3976,15 +3976,26 @@ function RaidWorld({ user, update, onExit }) {
 // ---------- Worlds (coming soon): 7 day countdown ----------
 const WORLDS_AT = Date.parse('2026-10-18T12:00:00-04:00')
 function Worlds({ onEnter, onCasino, onDuels, onRaid, user }) {
-  const now = useNow(1000), left = Math.max(0, WORLDS_AT - now), box = [['Days', Math.floor(left / 864e5)], ['Hours', Math.floor(left / 36e5) % 24], ['Minutes', Math.floor(left / 6e4) % 60], ['Seconds', Math.floor(left / 1000) % 60]]
+  const canEnterRealm = isOw(user.name)
   return (
-    <div className="h-full overflow-y-auto p-3 text-center text-[#4a1f06]">
-      <div className="wl2">
-        <div className="wl2-head"><div className="mx-auto w-fit"><Blook id="earth" size={84} /></div><h2 className="chunk text-5xl sm:text-6xl">Worlds</h2>
-          <p className="mt-1">Pick a world to travel to. Something is coming…</p>
-          <div className="wl2-clock" onClick={isOw(user.name) ? onRaid : undefined} role={isOw(user.name) ? 'button' : undefined} style={isOw(user.name) ? { cursor: 'pointer' } : undefined}><div><b className="chunk text-5xl tracking-[.35em]" style={{ textShadow: '0 0 14px #ff9b3d' }}>?????</b><span className="text-xs uppercase">Something is coming</span></div></div></div>
-        <div className="wl2-row"><FishPortal onEnter={onEnter} /><CasinoPortal onEnter={onCasino} />
-          <DuelsPortal onEnter={onDuels} open={true} /></div>
+    <div className="worlds-discover h-full overflow-y-auto">
+      <div className="worlds-shell">
+        <header className="worlds-heading">
+          <span className="worlds-eyebrow">YOUR NEXT ADVENTURE AWAITS</span>
+          <h2 className="chunk">Discover Worlds<span>.</span></h2>
+          <p>Find a new favorite place to play, explore, and make your own story.</p>
+        </header>
+        <section className="realm-feature" aria-labelledby="realm-feature-title">
+          <div className="realm-feature-content">
+            <span className="realm-feature-tag">✦ FEATURED WORLD</span>
+            <h3 id="realm-feature-title" className="chunk">The Oranget<br />Realm</h3>
+            <p>Step through the portal into a world of wild landscapes, mysterious bosses, and adventures waiting to be discovered.</p>
+            <div className="realm-feature-meta"><span>✧ Open world</span><span>⚔ 5 chapters</span><span>✦ Boss raids</span></div>
+            {canEnterRealm ? <button className="realm-feature-button" onClick={onRaid}>Enter the realm <span aria-hidden="true">→</span></button> : <span className="realm-feature-locked">Realm preview · coming soon</span>}
+          </div>
+        </section>
+        <div className="worlds-section-title"><div><span className="worlds-eyebrow">PICK YOUR DESTINATION</span><h3 className="chunk">More ways to play</h3></div><span>Choose a portal to get started</span></div>
+        <div className="wl2-row"><FishPortal onEnter={onEnter} /><CasinoPortal onEnter={onCasino} /><DuelsPortal onEnter={onDuels} open={true} /></div>
       </div>
     </div>
   )
