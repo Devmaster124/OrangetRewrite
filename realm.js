@@ -339,7 +339,7 @@ function createEngine(canvas, opts = {}) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.debug })
   if (!gl) throw new Error('WebGL 2 is not available on this device.')
   const hasFloat = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_color_buffer_half_float')
-  const E = { gl, canvas, hasFloat, w: 2, h: 2, q: opts.quality || 2, draw: null, plaza: [0, 0, -1] }
+  const E = { gl, canvas, hasFloat, w: 2, h: 2, q: opts.quality == null ? 2 : opts.quality, draw: null, plaza: [0, 0, -1] }
   // ---- global uniform block
   const GF = new Float32Array(188), ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, GF.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo)
   E.G = GF; E.pushG = () => { gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, GF) }
@@ -409,6 +409,12 @@ function createEngine(canvas, opts = {}) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
     shadowFB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null) }
+  // Shadow casters use the same shaders as the main pass. Bind a separate
+  // depth texture while rendering the shadow map to avoid sampling its attachment.
+  const shadowDummy = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadowDummy)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, new Uint32Array([0xffffffff]))
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
   E.SH = SH
   E.shadowUnit = 7 // every program that samples shadows needs uShadow = 7
   E.bindShadow = (prog) => { prog.i1('uShadow', 7) }
@@ -416,7 +422,7 @@ function createEngine(canvas, opts = {}) {
 
   // ---- frame
   E.frame = (cb) => { // cb: { shadow(), opaque(), transparent(), additive(), flash, fade, bars, exposure, bloom }
-    gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE0)
+    gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, shadowDummy); gl.activeTexture(gl.TEXTURE0)
     // shadow pass: UBO's VP is the light matrix
     const savedVP = GF.slice(0, 16), savedEx = GF[E.OFF.EXTRA + 3]
     GF.set(GF.subarray(16, 32), 0); GF[E.OFF.EXTRA + 3] = 1; E.pushG()
@@ -424,6 +430,7 @@ function createEngine(canvas, opts = {}) {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); if (cb.shadow) cb.shadow(); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true)
     GF.set(savedVP, 0); GF[E.OFF.EXTRA + 3] = savedEx; E.pushG()
     // main pass
+    gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE0)
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaa.fb); gl.viewport(0, 0, E.w, E.h); gl.clearColor(0, 0, 0, 1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK)
     gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.useProgram(skyP); gl.bindVertexArray(emptyVAO); gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true)
@@ -591,6 +598,10 @@ void main(){
   vec3 baseC = galb*0.8; vec3 tipC = mix(vec3(0.04,0.10,0.02), vec3(0.11,0.19,0.04), r2); tipC = mix(tipC, vec3(0.22,0.20,0.07), dryk*0.55);
   float ao = mix(0.40, 1.0, smoothstep(0.0,0.75,t));
   vCol = mix(baseC, tipC, smoothstep(0.0,0.85,t)) * ao * (0.85+0.3*hash2(bc+ivec2(5,5)));
+  // Occasional colored seed heads break up the uniform meadow without extra draw calls.
+  float flower = step(0.975, hash2(bc+ivec2(47,23))) * smoothstep(0.62,0.95,t) * smoothstep(0.2,0.6,ga);
+  vec3 petals = mix(vec3(0.50,0.32,0.58), vec3(0.88,0.76,0.48), step(0.5, r4));
+  vCol = mix(vCol, petals, flower * 0.75);
   vT = t; vWP = wp; vNg = gN; vFace = vec3(fw.x,0.0,fw.y);
   vSh = shadow1(vec3(p.x,h,p.y));
   gl_Position = uVP * vec4(wp, 1.0);

@@ -3718,7 +3718,7 @@ function RealmWorld({ user, onExit }) {
       try { setMsg(''); api = window.OrangetRealm.create(host.current, { blookId: bid, name: user.name, avatar: raidAvatarSrc(bid), avatarFor: (id) => { const b = byId(id) || BLOOKS[0]; return { src: raidAvatarSrc(id), name: b.name, rarity: b.rarity, zero: !!b.zero, hue: !!(b.chroma || b.anim) } }, onExit, onReload: () => setRev((n) => n + 1), makeNet: () => (FB && FB.auth.currentUser ? makeRtdbNet(user) : null) }) } catch (e) { console.error(e); setMsg('The realm could not start: ' + (e.message || e)) }
     }
     if (window.OrangetRealm) start()
-    else { const sc = document.createElement('script'); sc.src = 'realm.js?v=5'; sc.onload = start; sc.onerror = () => !dead && setMsg('Could not load realm.js. Upload it next to index.html.'); document.head.appendChild(sc) }
+    else { const sc = document.createElement('script'); sc.src = 'realm.js?v=6'; sc.onload = start; sc.onerror = () => !dead && setMsg('Could not load realm.js. Upload it next to index.html.'); document.head.appendChild(sc) }
     return () => { dead = true; if (api && api.dispose) api.dispose() }
   }, [rev])
   return <div className="fixed inset-0 z-[60] bg-black"><div ref={host} className="absolute inset-0" />{msg && <div className="absolute inset-0 grid place-items-center p-6 text-center text-lg text-white">{msg}<button className="btn mt-4 bg-white/20 text-white" onClick={onExit}>Back</button></div>}</div>
@@ -3986,8 +3986,9 @@ function Worlds({ onEnter, onCasino, onDuels, onRaid, user }) {
           <p>Find a new favorite place to play, explore, and make your own story.</p>
         </header>
         <section className="realm-feature" aria-labelledby="realm-feature-title">
+          <div className="realm-feature-preview" role="img" aria-label="In-game scene from the Oranget Realm" />
           <div className="realm-feature-content">
-            <span className="realm-feature-tag">✦ FEATURED WORLD</span>
+            <span className="realm-feature-tag">✦ FEATURED WORLD · IN-GAME VIEW</span>
             <h3 id="realm-feature-title" className="chunk">The Oranget<br />Realm</h3>
             <p>Step through the portal into a world of wild landscapes, mysterious bosses, and adventures waiting to be discovered.</p>
             <div className="realm-feature-meta"><span>✧ Open world</span><span>⚔ 5 chapters</span><span>✦ Boss raids</span></div>
